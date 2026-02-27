@@ -1,0 +1,39 @@
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+export default async function handler(req, res) {
+  const { transactions } = req.body;
+
+  const prompt = `
+  Categorize these transactions into:
+  Food, Transport, Rent, Utilities, Shopping, Subscriptions, Other.
+
+  Detect recurring payments.
+
+  Return JSON:
+  {
+    categories: [],
+    subscriptions: [],
+    summary: ""
+  }
+
+  Transactions:
+  ${JSON.stringify(transactions)}
+  `;
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+    });
+
+    res.status(200).json({
+      analysis: completion.choices[0].message.content,
+    });
+  } catch (error) {
+    res.status(500).json({ error: "Analysis failed" });
+  }
+}
